@@ -14,13 +14,13 @@ const kb = {}, kbHit = {}, padPrev = {};
 const UP = { ArrowUp: 1, KeyW: 1 };
 addEventListener('keydown', e => {
   const k = MAP[e.code]; if (!k) return;
-  e.preventDefault(); A.init(); tip.classList.add('off');
+  e.preventDefault(); A.unlock(); tip.classList.add('off');
   if (!kb[k]) kbHit[k] = true; kb[k] = true;
   if (UP[e.code]) { if (!kb.up) kbHit.up = true; kb.up = true; }
 });
 addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { kb[k] = false; if (UP[e.code]) kb.up = false; e.preventDefault(); } });
 addEventListener('blur', () => { for (const k in kb) kb[k] = false; });
-cv.addEventListener('pointerdown', () => { cv.focus(); A.init(); });
+cv.addEventListener('pointerdown', () => { cv.focus(); A.unlock(); });
 MG.setKey = (k, down) => { if (down && !kb[k]) kbHit[k] = true; kb[k] = down; if (down) tip.classList.add('off'); };
 function readInput() {
   const pad = {}, gp = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
@@ -323,7 +323,7 @@ document.getElementById('fs').addEventListener('click', () => {
   try { (document.fullscreenElement ? document.exitFullscreen() : b.requestFullscreen()).catch(() => {}); } catch (e) {}
   cv.focus();
 });
-muteBtn.addEventListener('click', () => { A.init(); muteBtn.textContent = 'サウンド: ' + (A.toggleMute() ? 'OFF' : 'ON'); cv.focus(); });
+muteBtn.addEventListener('click', () => { A.unlock(); muteBtn.textContent = 'サウンド: ' + (A.toggleMute() ? 'OFF' : 'ON'); cv.focus(); });
 
 // ---------- legend icons ----------
 const icon = (spr, name, note) => `<li><img alt="" src="${MG.img(spr).toDataURL()}">${name}<span style="opacity:.8">— ${note}</span></li>`;

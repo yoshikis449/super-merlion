@@ -18,12 +18,12 @@ addEventListener('touchstart', enable, { once: true, passive: true });
 function track(el, calc, sync) {
   const fingers = new Map();
   el.addEventListener('pointerdown', e => {
-    e.preventDefault(); A.init();
+    e.preventDefault(); A.unlock();
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
     fingers.set(e.pointerId, calc(e)); sync(fingers);
   });
   el.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, calc(e)); sync(fingers); } });
-  const end = e => { if (fingers.delete(e.pointerId)) sync(fingers); A.init(); };
+  const end = e => { if (fingers.delete(e.pointerId)) sync(fingers); A.unlock(); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -58,10 +58,10 @@ track($('ab'), e => {
 
 // START and SOUND
 $('bStart').addEventListener('pointerdown', e => {
-  e.preventDefault(); A.init(); MG.setKey('start', false); MG.setKey('start', true); setTimeout(() => MG.setKey('start', false), 80);
+  e.preventDefault(); A.unlock(); MG.setKey('start', false); MG.setKey('start', true); setTimeout(() => MG.setKey('start', false), 80);
 });
 $('bSnd').addEventListener('pointerdown', e => {
-  e.preventDefault(); A.init();
+  e.preventDefault(); A.unlock();
   const off = A.toggleMute();
   $('bSnd').textContent = off ? 'SOUND OFF' : 'SOUND ON';
   $('mute').textContent = 'サウンド: ' + (off ? 'OFF' : 'ON');

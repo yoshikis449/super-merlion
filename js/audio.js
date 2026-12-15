@@ -19,6 +19,29 @@ A.init = () => {
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
   const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 };
+// Phones only let a page start sound from a finished tap (touchend / pointerup / click / key),
+// and iPhone silences web audio in silent mode unless the page asks for media playback.
+let silentEl = null;
+function silentWav() {
+  const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b), str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+A.unlock = () => {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  A.init(); if (!ac) return;
+  if (ac.state !== 'running') {
+    ac.resume().catch(() => {});
+    const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+  }
+  if (!navigator.audioSession && !silentEl && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0) {
+    try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.play().catch(() => { silentEl = null; }); } catch (e) {}
+  }
+};
+for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, () => { if (!ac || ac.state !== 'running') A.unlock(); }, { capture: true, passive: true });
+A.state = () => ac ? ac.state : 'none';
 A.toggleMute = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.3; return muted; };
 A.isMuted = () => muted;
 
