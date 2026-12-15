@@ -74,6 +74,14 @@ const SONGS = {
     ch: ['A2 C4 E4', 'C3 E4 G4', 'G2 D4 G4', 'A2 C4 E4', 'F2 C4 F4', 'G2 D4 G4', 'E2 E4 G4', 'A2 C4 E4'], drums: 'k...s.k.k.h.s.hh' },
   gardens: { bpm: 116, mel: 'F4:2 A4:2 C5:2 F5:2 E5:4 C5:4 D5:2 F5:2 A5:2 G5:2 F5:4 C5:4 Bb4:2 D5:2 F5:2 A5:2 G5:4 F5:2 D5:2 C5:4 E5:4 G5:8 F4:2 A4:2 C5:2 F5:2 A5:4 G5:2 F5:2 E5:2 G5:2 C6:4 Bb5:2 A5:2 G5:4 A5:2 G5:2 F5:2 D5:2 Bb4:2 D5:2 G5:4 F5:8 -:8',
     ch: ['F2 A4 C5', 'D3 A4 D5', 'Bb2 Bb4 D5', 'C3 G4 C5', 'F2 A4 C5', 'C3 G4 C5', 'Bb2 Bb4 D5|C3 G4 C5', 'F2 A4 C5'], drums: 'k.......s....h..' },
+  island: { bpm: 150, mel: 'C5:2 F5:2 A5:2 F5:1 -:1 C5:2 F5:2 A5:4 D5:2 F5:2 Bb5:3 A5:1 G5:2 F5:2 D5:4 E5:2 G5:2 C6:2 Bb5:2 A5:2 G5:2 E5:4 F5:3 E5:1 F5:2 A5:2 G5:4 -:4 A5:2 F5:2 D5:2 F5:2 A5:2 C6:2 A5:4 Bb5:2 G5:2 D5:2 G5:2 Bb5:3 A5:1 G5:4 E5:2 F5:2 G5:2 A5:2 Bb5:2 G5:2 E5:2 C5:2 F5:4 A5:2 C6:2 F5:6 -:2',
+    ch: ['F2 A4 C5', 'Bb2 Bb4 D5', 'C3 G4 Bb4', 'F2 A4 C5', 'D3 A4 D5', 'G2 Bb4 D5', 'C3 G4 Bb4', 'F2 A4 C5'], drums: 'k..sk.s.k..sk.sh' },
+  nature: { bpm: 112, mel: 'D5:4 G5:2 B5:2 A5:4 G5:4 E5:4 G5:2 B5:2 D6:4 B5:4 C6:4 B5:2 A5:2 G5:4 E5:4 F#5:4 A5:4 D5:8 B4:2 D5:2 G5:4 F#5:2 G5:2 A5:4 B5:4 A5:2 G5:2 E5:8 E5:2 G5:2 C6:4 A5:2 F#5:2 D5:4 G5:12 -:4',
+    ch: ['G2 B4 D5', 'E2 G4 B4', 'C3 E4 G4', 'D3 F#4 A4', 'G2 B4 D5', 'E2 G4 B4', 'C3 E4 G4|D3 F#4 A4', 'G2 B4 D5'], drums: 'k.......k...s...' },
+  under: { bpm: 128, mel: 'D4:2 -:2 F4:2 A4:2 D5:2 -:2 C5:2 A4:2 Bb4:4 A4:2 G4:2 A4:8 D4:2 -:2 F4:2 Bb4:2 D5:2 -:2 C5:2 Bb4:2 A4:4 G4:2 E4:2 C#5:8 G4:2 -:2 Bb4:2 D5:2 G5:2 -:2 F5:2 D5:2 F5:4 E5:2 D5:2 A4:8 C#5:2 E5:2 A5:4 G5:2 E5:2 C#5:4 D5:12 -:4',
+    ch: ['D3 F4 A4', 'D3 F4 A4', 'Bb2 D4 F4', 'A2 C#4 E4', 'G2 Bb4 D5', 'D3 F4 A4', 'A2 C#4 E4', 'D3 F4 A4'], drums: 'k...h...k.s.h...' },
+  boss: { bpm: 176, mel: 'E5:1 E5:1 -:1 E5:1 G5:2 E5:2 B5:2 A5:2 G5:2 F#5:2 E5:1 E5:1 -:1 E5:1 G5:2 E5:2 C6:4 B5:4 D5:1 D5:1 -:1 D5:1 F#5:2 D5:2 A5:2 G5:2 F#5:2 E5:2 D#5:4 F#5:4 B5:8 G5:2 F#5:2 E5:2 B4:2 E5:2 G5:2 B5:4 A5:2 G5:2 E5:2 C5:2 E5:2 A5:2 C6:4 B5:2 A5:2 F#5:2 D#5:2 B4:4 D#5:4 E5:4 -:2 E4:2 E5:4 -:4',
+    ch: ['E2 G4 B4', 'C3 G4 C5', 'D3 F#4 A4', 'B2 D#4 F#4', 'E2 G4 B4', 'A2 C4 E4', 'B2 D#4 F#4', 'E2 G4 B4'], drums: 'k.s.k.s.k.s.k.ss' },
   star: { bpm: 184, mel: 'C5:2 E5:2 G5:2 E5:2 C6:2 G5:2 E5:2 G5:2 D5:2 F5:2 A5:2 F5:2 D6:2 A5:2 F5:2 A5:2',
     ch: ['C3 E4 G4', 'D3 F4 A4'], drums: 'k.s.k.s.k.s.k.ss' }
 };

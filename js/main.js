@@ -4,18 +4,21 @@ const MG = window.MG, G = MG.G, A = MG.audio, T = 16;
 const cv = document.getElementById('screen'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const tip = document.getElementById('tip'), muteBtn = document.getElementById('mute');
-try { G.top = +localStorage.getItem('merlion-top') || 0; } catch (e) { G.top = 0; }
+try { G.top = +localStorage.getItem('merlion-top') || 0; G.saveW = +localStorage.getItem('merlion-world') || 1; } catch (e) { G.top = 0; G.saveW = 1; }
+G.menu = 0;
 
 // ---------- input ----------
 const MAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down',
   KeyZ: 'jump', Space: 'jump', KeyK: 'jump', KeyX: 'run', ShiftLeft: 'run', ShiftRight: 'run', KeyJ: 'run', Enter: 'start', KeyP: 'start', KeyM: 'mute' };
 const kb = {}, kbHit = {}, padPrev = {};
+const UP = { ArrowUp: 1, KeyW: 1 };
 addEventListener('keydown', e => {
   const k = MAP[e.code]; if (!k) return;
   e.preventDefault(); A.init(); tip.classList.add('off');
   if (!kb[k]) kbHit[k] = true; kb[k] = true;
+  if (UP[e.code]) { if (!kb.up) kbHit.up = true; kb.up = true; }
 });
-addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { kb[k] = false; e.preventDefault(); } });
+addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { kb[k] = false; if (UP[e.code]) kb.up = false; e.preventDefault(); } });
 addEventListener('blur', () => { for (const k in kb) kb[k] = false; });
 cv.addEventListener('pointerdown', () => { cv.focus(); A.init(); });
 MG.setKey = (k, down) => { if (down && !kb[k]) kbHit[k] = true; kb[k] = down; if (down) tip.classList.add('off'); };
@@ -25,8 +28,9 @@ function readInput() {
     const b = i => gp.buttons[i] && gp.buttons[i].pressed;
     pad.left = gp.axes[0] < -0.4 || b(14); pad.right = gp.axes[0] > 0.4 || b(15);
     pad.jump = b(0); pad.run = b(2) || b(1); pad.start = b(9);
+    pad.down = gp.axes[1] > 0.5 || b(13); pad.up = gp.axes[1] < -0.5 || b(12);
   }
-  for (const k of ['left', 'right', 'jump', 'run', 'down', 'start', 'mute']) {
+  for (const k of ['left', 'right', 'jump', 'run', 'down', 'up', 'start', 'mute']) {
     G.keys[k] = !!(kb[k] || pad[k]);
     G.pressed[k] = !!(kbHit[k] || (pad[k] && !padPrev[k]));
     padPrev[k] = pad[k]; kbHit[k] = false;
@@ -36,25 +40,34 @@ function readInput() {
 // ---------- flow ----------
 function setupLevel() {
   const lv = G.lv = MG.loadLevel(G.lvIndex);
-  G.bg = MG.buildBG(lv); G.tiles = MG.tileSet(lv.theme);
-  G.ents = lv.ents.map(d => G.makeEnemy(d.type, d.x, d.y));
+  G.bg = MG.buildBG(lv); G.tiles = MG.tileSet(G.bg.td);
+  G.ents = lv.ents.map(d => G.makeEnemy(d.type, d.x, d.y, d));
   G.parts = []; G.bumps = {}; G.time = lv.time; G.tick = 0; G.freeze = 0; G.paused = false;
+  G.bossOn = false; G.bossWon = false; G.bossDown = 0; G.camLock = null;
   const sx = G.cp ? lv.check * T : 40;
   G.cam = G.cp ? Math.max(0, sx - 48) : 0;
   G.newPlayer(sx, 13 * T - 14, G.keep);
 }
-function startGame() { G.lives = 3; G.score = 0; G.coins = 0; G.lvIndex = 0; G.cp = false; G.keep = null; toIntro(); }
+function startGame(at = 0) { G.lives = 3; G.score = 0; G.coins = 0; G.lvIndex = at; G.cp = false; G.keep = null; toIntro(); }
 function toIntro() { setupLevel(); G.mode = 'intro'; G.modeT = 0; A.stopMusic(); }
-function toTitle() { G.lvIndex = 0; G.cp = false; G.keep = null; setupLevel(); G.mode = 'title'; G.modeT = 0; A.stopMusic(); }
+function toTitle() { G.lvIndex = 0; G.cp = false; G.keep = null; setupLevel(); G.mode = 'title'; G.modeT = 0; G.menu = 0; A.stopMusic(); }
 function saveTop() { if (G.score > G.top) { G.top = G.score; try { localStorage.setItem('merlion-top', G.top); } catch (e) {} } }
+function saveWorld() {
+  const w = Math.min(8, Math.floor(G.lvIndex / 4) + 1);
+  if (w > G.saveW) { G.saveW = w; try { localStorage.setItem('merlion-world', w); } catch (e) {} }
+}
 function nextLevel() {
   G.keep = { big: G.p.big, fire: G.p.fire }; G.cp = false; G.lvIndex++;
+  if (G.lvIndex < MG.levelCount) saveWorld();
   if (G.lvIndex >= MG.levelCount) { saveTop(); G.mode = 'ending'; G.modeT = 0; G.fw = []; A.jingle('ending'); }
   else toIntro();
 }
-function follow() {
-  const p = G.p, lv = G.lv;
-  G.cam = Math.max(G.cam, Math.min(p.x + p.w / 2 - 112, lv.w * T - 256));
+const follow = () => G.follow();
+// two-line menu: up/down (or left/right) to move, A or START to choose
+function menu(n) {
+  const pr = G.pressed;
+  if (n > 1 && (pr.up || pr.down || pr.left || pr.right)) { G.menu = (G.menu + 1) % n; A.sfx('tick'); }
+  return pr.start || (pr.jump && !pr.up);
 }
 
 function step() {
@@ -63,18 +76,18 @@ function step() {
   if (pr.mute) muteBtn.textContent = 'サウンド: ' + (A.toggleMute() ? 'OFF' : 'ON');
   G.modeT++;
   switch (G.mode) {
-    case 'title': if (pr.start || pr.jump) startGame(); break;
-    case 'intro': if (G.modeT > 150) { G.mode = 'play'; A.music(lv.theme); } break;
+    case 'title': if (menu(G.saveW > 1 ? 2 : 1)) startGame(G.menu ? (G.saveW - 1) * 4 : 0); break;
+    case 'intro': if (G.modeT > 150) { G.mode = 'play'; A.music(G.stageMusic()); } break;
     case 'play':
-      if (pr.start) { G.paused = !G.paused; A.sfx('pause'); if (G.paused) A.stopMusic(); else A.music(p.star ? 'star' : lv.theme, G.time <= 100); }
+      if (pr.start) { G.paused = !G.paused; A.sfx('pause'); if (G.paused) A.stopMusic(); else A.music(p.star ? 'star' : G.stageMusic(), G.time <= 100); }
       if (G.paused) break;
       if (G.freeze > 0) { G.freeze--; break; }
       G.updatePlayer();
       if (G.mode !== 'play') break;
-      G.updateEnts(); follow();
+      G.updateEnts(); G.updateArena(); follow();
       if (++G.tick % 24 === 0 && G.time > 0) {
         G.time--;
-        if (G.time === 100 && !p.star) { A.sfx('pause'); A.music(lv.theme, true); }
+        if (G.time === 100 && !p.star) { A.sfx('pause'); A.music(G.stageMusic(), true); }
         if (G.time === 0) G.die();
       }
       break;
@@ -83,7 +96,7 @@ function step() {
       if (G.modeT > 30) { p.vy += 0.25; p.y += p.vy; }
       if (G.modeT > 210) {
         G.lives--; G.keep = null;
-        if (G.lives <= 0) { saveTop(); G.mode = 'gameover'; G.modeT = 0; A.jingle('over'); } else toIntro();
+        if (G.lives <= 0) { saveTop(); G.mode = 'gameover'; G.modeT = 0; G.menu = 0; A.jingle('over'); } else toIntro();
       }
       break;
     case 'flag':
@@ -99,7 +112,7 @@ function step() {
       if (G.time > 0) { const d = Math.min(G.time, 2); G.time -= d; G.score += 50 * d; if (G.frame % 3 === 0) A.sfx('tick'); G.modeT = 0; }
       else if (G.modeT > 100) nextLevel();
       break;
-    case 'gameover': if (G.modeT > 300 || (G.modeT > 60 && (pr.start || pr.jump))) toTitle(); break;
+    case 'gameover': if (G.modeT > 60 && menu(2)) { if (G.menu === 0) startGame(Math.floor(G.lvIndex / 4) * 4); else toTitle(); } break;
     case 'ending':
       if (G.modeT % 40 === 1) { G.fw.push({ x: 40 + Math.random() * 176, y: 40 + Math.random() * 70, t: 0, c: ['#f878f8', '#f8b800', '#3cbcfc', '#58d854', '#fcfcfc'][G.modeT / 40 % 5 | 0] }); A.sfx('fireworks'); }
       G.fw = G.fw.filter(f => ++f.t < 50);
@@ -140,11 +153,13 @@ function drawTiles(cam) {
       case 12: ctx.drawImage(ts.coin[qf], x, y); break;
       case 15: ctx.drawImage(ts.pole, x, y); break;
       case 16: ctx.drawImage(ts.poleTop, x, y); break;
+      case 11: ctx.drawImage(ts.plank, x, y); break;
+      case 17: ctx.drawImage(ts.gate, x, y); break;
     }
   }
 }
 function drawWater(cam) {
-  const lv = G.lv, x0 = Math.floor(cam / T), col = { bay: ['#3cbcfc', '#a4e4fc'], chinatown: ['#5c2c18', '#a05c38'], gardens: ['#0c1c48', '#3c5ca8'] }[lv.theme];
+  const lv = G.lv, x0 = Math.floor(cam / T), col = G.bg.td.water;
   for (let tx = x0; tx <= x0 + 16 && tx < lv.w; tx++) {
     if (lv.t[14 * lv.w + tx]) continue;
     const x = tx * T - cam; ctx.fillStyle = col[0]; ctx.fillRect(x, 216, 16, 24);
@@ -160,12 +175,31 @@ function entImg(e) {
     case 'mosquito': return [MG.img(Math.floor(G.frame / 3) % 2 ? 'mos2' : 'mos1', fl, null, v), -1];
     case 'pitcher': return [MG.img(Math.floor(G.frame / 16) % 2 ? 'pitcher2' : 'pitcher1'), -2];
     case 'water': return [MG.img(Math.floor(G.frame / 4) % 2 ? 'water2' : 'water1'), 0];
+    case 'lizard': return [MG.img(Math.floor(G.frame / 5) % 2 ? 'lizard2' : 'lizard1', fl, null, v), -1];
+    case 'monkey': return [MG.img(f ? 'monkey2' : 'monkey1', fl, null, v), -1];
+    case 'crow': return [MG.img(Math.floor(G.frame / 7) % 2 ? 'crow2' : 'crow1', fl, null, v), -1];
+    case 'seed': return [MG.img('seed', 0, null, G.frame % 16 < 8), 0];
     default: return [MG.img(e.type === 'coin' ? 'coin1' : e.type), -1];
   }
 }
+const CROWN = { otter: [4, -1], lizard: [0, 9], monkey: [6, -3], crow: [2, 7] };
+function drawBoss(e, cam) {
+  if (e.state === 'wait' || (e.inv && e.state !== 'dead' && G.frame % 4 < 2)) return;
+  const b = e.base, fl = e.face > 0, v = e.state === 'dead', f = Math.floor(G.frame / (e.state === 'dash' ? 4 : 9)) % 2;
+  const img = MG.img(b + (f ? '2' : '1'), fl, e.cfg.ex ? 'kingEx' : null, v);
+  const x = Math.round(e.x - cam - 2), y = Math.round(e.cfg.fly ? e.y - 4 : e.y + e.h - 32);
+  if (e.state === 'wind' && G.frame % 6 < 3) return;
+  ctx.drawImage(img, x, y, 32, 32);
+  if (!v) { const [cx, cy] = CROWN[b]; ctx.drawImage(MG.img('crown'), x + (fl ? 16 - cx : cx), y + cy); }
+}
+function drawLift(e, cam) {
+  for (let i = 0; i < e.w; i += 16) ctx.drawImage(G.tiles.plank, 0, 0, 16, 8, Math.round(e.x - cam + i), Math.round(e.y), 16, 8);
+}
 function drawEnt(e, cam) {
+  if (e.type === 'boss') return drawBoss(e, cam);
+  if (e.type === 'lift') return drawLift(e, cam);
   const [img, ox] = entImg(e);
-  const y = e.type === 'pitcher' ? e.y : e.type === 'mosquito' ? e.y - 3 : e.y + e.h - img.height + (e.item ? 2 : 0);
+  const y = e.type === 'pitcher' ? e.y : (e.type === 'mosquito' || e.type === 'crow') ? e.y - 3 : e.y + e.h - img.height + (e.item ? 2 : 0);
   ctx.drawImage(img, Math.round(e.x - cam + ox), Math.round(y));
 }
 function drawPlayer(cam) {
@@ -176,6 +210,7 @@ function drawPlayer(cam) {
   if (G.freeze && G.freezeKind === 'shrink') big = Math.floor(G.freeze / 4) % 2 === 1;
   let fr = 'stand';
   if (G.mode === 'flag') fr = 'jump';
+  else if (p.duck && big) fr = 'duck';
   else if (p.dead || !p.onGround) fr = 'jump';
   else if (Math.abs(p.vx) > 0.1) fr = ['walk1', 'walk2', 'stand'][Math.floor(p.anim) % 3];
   let sw = p.fire ? 'fire' : null;
@@ -190,23 +225,31 @@ function drawHUD() {
   MG.text(ctx, '$', 92, 19); MG.text(ctx, '×' + pad(G.coins, 2), 100, 19);
   MG.text(ctx, 'WORLD', 144, 10); MG.text(ctx, t ? '1-1' : G.lv.name, 152, 19);
   MG.text(ctx, 'TIME', 208, 10); if (!t && G.mode !== 'intro') MG.text(ctx, pad(G.time, 3), 216, 19);
+  const b = G.bossOn && G.boss();
+  if (b && b.state !== 'wait') {
+    MG.textC(ctx, b.cfg.name, 129, 31, '#000'); MG.textC(ctx, b.cfg.name, 128, 30, '#f8b800');
+    const n = b.cfg.hp, x0 = 128 - n * 4;
+    for (let i = 0; i < n; i++) { MG.R(ctx, x0 + i * 8, 40, 7, 5, '#000'); MG.R(ctx, x0 + i * 8 + 1, 41, 5, 3, i < b.hp ? '#d82800' : '#404048'); }
+  }
 }
+function cursor(x, y) { ctx.fillStyle = '#fcfcfc'; for (let i = 0; i < 4; i++) ctx.fillRect(x + i, y + i, 1, 7 - i * 2); }
 function drawScene() {
   const lv = G.lv, bg = G.bg, cam = Math.round(G.cam);
   ctx.fillStyle = bg.sky; ctx.fillRect(0, 0, 256, 240);
-  if (lv.theme === 'gardens') { MG.disc(ctx, 214, 50, 11, '#fce4a0'); MG.disc(ctx, 219, 46, 9, '#000'); }
-  if (lv.theme === 'chinatown') MG.disc(ctx, 60, 150, 26, '#f87858');
+  const td = bg.td;
+  if (td.moon) { MG.disc(ctx, 214, 50, 11, '#fce4a0'); MG.disc(ctx, 219, 46, 9, bg.sky); }
+  if (td.sun) MG.disc(ctx, td.sun[0], td.sun[1], td.sun[2], td.sun[3]);
   ctx.drawImage(bg.far, Math.round(cam * 0.5), 0, 256, 240, 0, 0, 256, 240);
   ctx.drawImage(bg.near, cam, 0, 256, 240, 0, 0, 256, 240);
   drawWater(cam);
   if (G.mode !== 'title') {
     const fy = G.mode === 'flag' || G.mode === 'walkout' || G.mode === 'tally' ? G.flagY : 3 * T + 2;
     ctx.drawImage(MG.img('flag'), lv.goalX * T + 8 - cam, Math.round(fy));
-    for (const e of G.ents) if (e.active && (e.type === 'pitcher' || e.emerge > 0)) drawEnt(e, cam);
+    for (const e of G.ents) if (e.active && (e.type === 'pitcher' || e.emerge > 0 || e.type === 'lift')) drawEnt(e, cam);
   }
   drawTiles(cam);
   if (G.mode !== 'title') {
-    for (const e of G.ents) if (e.active && e.type !== 'pitcher' && !(e.emerge > 0)) drawEnt(e, cam);
+    for (const e of G.ents) if (e.active && e.type !== 'pitcher' && e.type !== 'lift' && !(e.emerge > 0)) drawEnt(e, cam);
     drawPlayer(cam);
   } else drawPlayer(cam);
   for (const q of G.parts) {
@@ -225,7 +268,13 @@ function render() {
     if (m === 'intro') {
       MG.textC(ctx, 'WORLD ' + G.lv.name, 128, 80); MG.textC(ctx, G.lv.title, 128, 98, '#f8b800');
       ctx.drawImage(MG.img('heroS_stand'), 98, 122); MG.text(ctx, '×  ' + G.lives, 124, 126);
-    } else MG.textC(ctx, 'GAME OVER', 128, 112);
+    } else {
+      MG.textC(ctx, 'GAME OVER', 128, 92);
+      if (G.modeT > 60) {
+        MG.text(ctx, 'CONTINUE  ' + (Math.floor(G.lvIndex / 4) + 1) + '-1', 80, 128); MG.text(ctx, 'END', 80, 144);
+        cursor(68, G.menu ? 144 : 128);
+      }
+    }
     return;
   }
   if (m === 'ending') {
@@ -244,8 +293,11 @@ function render() {
     MG.textC(ctx, 'SUPER', 128, 48, '#fcfcfc', 2);
     MG.textC(ctx, 'MERLION', 130, 72, '#881400', 3); MG.textC(ctx, 'MERLION', 128, 70, '#f8b800', 3);
     MG.textC(ctx, 'SINGAPORE ADVENTURE', 128, 104, '#fce4a0');
-    if (G.frame % 60 < 42) MG.textC(ctx, G.touch ? 'PRESS A' : 'PRESS ENTER', 128, 134);
-    MG.textC(ctx, 'TOP- ' + pad(G.top, 6), 128, 166);
+    if (G.saveW > 1) {
+      MG.text(ctx, 'START', 84, 136); MG.text(ctx, 'CONTINUE  ' + G.saveW + '-1', 84, 150);
+      cursor(72, G.menu ? 150 : 136);
+    } else if (G.frame % 60 < 42) MG.textC(ctx, G.touch ? 'PRESS A' : 'PRESS ENTER', 128, 140);
+    MG.textC(ctx, 'TOP- ' + pad(G.top, 6), 128, 172);
   }
   if (m === 'play' && G.paused) { MG.R(ctx, 92, 104, 72, 20, '#000'); MG.textC(ctx, 'PAUSE', 128, 110); }
 }
@@ -276,7 +328,7 @@ muteBtn.addEventListener('click', () => { A.init(); muteBtn.textContent = 'サ�
 // ---------- legend icons ----------
 const icon = (spr, name, note) => `<li><img alt="" src="${MG.img(spr).toDataURL()}">${name}<span style="opacity:.8">— ${note}</span></li>`;
 document.getElementById('items').innerHTML = [['toast', 'カヤトースト', '大きくなる'], ['crab', 'チリクラブ', '水鉄砲が撃てる'], ['kacang', 'アイスカチャン', 'しばらく無敵'], ['kopi', 'コピ', '1UP'], ['coin1', 'コイン', '100枚で1UP']].map(a => icon(...a)).join('');
-document.getElementById('foes').innerHTML = [['otter1', 'カワウソ', '踏んでたおせる'], ['turtle1', 'ウミガメ', '踏むと甲羅。けり飛ばせる'], ['mos1', 'ネッタイシマカ', '空をふわふわ'], ['durian1', 'ドリアン', 'トゲで踏めない'], ['pitcher1', 'ウツボカズラ', 'スーパーツリーから出る']].map(a => icon(...a)).join('');
+document.getElementById('foes').innerHTML = [['otter1', 'カワウソ', '踏んでたおせる'], ['turtle1', 'ウミガメ', '踏むと甲羅。けり飛ばせる'], ['mos1', 'ネッタイシマカ', '空をふわふわ'], ['durian1', 'ドリアン', 'トゲで踏めない'], ['pitcher1', 'ウツボカズラ', 'スーパーツリーから出る'], ['lizard1', 'ミズオオトカゲ', '足がはやい（2面から）'], ['crow1', 'イエガラス', '近づくと急降下（3面から）'], ['monkey1', 'カニクイザル', 'ぴょんぴょん跳ねる（4面から）'], ['crown', 'ボス', '各ワールドの4面。頭を踏むか水鉄砲で']].map(a => icon(...a)).join('');
 
 // ---------- loop ----------
 toTitle();
@@ -288,5 +340,5 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 cv.focus();
-MG.debug = { G, step, render, setupLevel, startGame };
+MG.debug = { G, step, render, setupLevel, startGame, warp(i) { G.lives = 3; G.lvIndex = i; G.cp = false; G.keep = null; setupLevel(); G.mode = 'play'; G.modeT = 0; A.music(G.stageMusic()); } };
 }

@@ -5,7 +5,8 @@ const PAL = MG.PAL = {
   K: '#000000', D: '#1c2850', W: '#fcfcfc', h: '#bcc4d4', H: '#7c7c7c',
   R: '#d82800', r: '#881400', O: '#c84c0c', T: '#fcbcb0', Y: '#f8b800', y: '#fce4a0',
   B: '#8c5020', b: '#4c2808', C: '#f0d8a8', G: '#00a800', g: '#58d854', v: '#005800',
-  L: '#3cbcfc', N: '#0058f8', P: '#8858f8', p: '#f878f8', Z: '#d80078', Q: '#00a8a8', o: '#b8c060'
+  L: '#3cbcfc', N: '#0058f8', P: '#8858f8', p: '#f878f8', Z: '#d80078', Q: '#00a8a8', o: '#b8c060',
+  m: '#a08060', n: '#5c4428', f: '#f0a890'
 };
 MG.SWAPS = {
   fire: { L: 'R', h: 'Y' },
@@ -14,7 +15,8 @@ MG.SWAPS = {
   stone: { W: '#d8dce4', h: '#a0a8b8', L: '#b8c0cc', D: '#505868', R: '#7c8494', K: '#303440' },
   gr_chinatown: { O: '#8c8c94', T: '#d0d0d8', b: '#3c3c44' },
   gr_gardens: { O: '#2c7c3c', T: '#78d878', b: '#0c2c10' },
-  br_gardens: { C: '#d8f0f8', y: '#fcfcfc' }
+  br_gardens: { C: '#d8f0f8', y: '#fcfcfc' },
+  kingEx: { B: '#a82060', C: '#f8a8c8', o: '#d86020', y: '#f8f858', m: '#8c8c94', f: '#f8d8b8', H: '#d82800', W: '#f8b800' }
 };
 
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -98,39 +100,6 @@ const line = (c, x0, y0, x1, y1, col, t = 1) => {
 };
 MG.R = R; MG.disc = disc; MG.line = line;
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-// ---------- tiles ----------
-MG.tileSet = theme => {
-  const gsw = theme === 'bay' ? null : 'gr_' + theme;
-  const t = {
-    ground: MG.img('ground', 0, gsw), brick: MG.img('brick', 0, theme === 'gardens' ? 'br_gardens' : null),
-    q: [MG.img('qblock'), MG.img('qblock', 0, 'q1'), MG.img('qblock', 0, 'q2')],
-    coin: [MG.img('coin1'), MG.img('coin1', 0, 'c1'), MG.img('coin1', 0, 'c2')]
-  };
-  let c = mk(16, 16), x = c.getContext('2d');           // used block
-  R(x, 0, 0, 16, 16, '#000'); R(x, 1, 1, 14, 14, '#9c6c3c'); R(x, 1, 1, 14, 1, '#c89058'); R(x, 1, 1, 1, 14, '#c89058');
-  for (const [a, b] of [[3, 3], [12, 3], [3, 12], [12, 12]]) R(x, a, b, 1, 1, '#4c2808');
-  t.used = c;
-  c = mk(16, 16); x = c.getContext('2d');               // granite hard block
-  R(x, 0, 0, 16, 16, '#585868'); R(x, 0, 0, 15, 15, '#d8d8e4'); R(x, 2, 2, 12, 12, '#a0a0b0'); R(x, 2, 2, 12, 1, '#b8b8c8');
-  const rr = rng(7); for (let i = 0; i < 14; i++) R(x, 3 + rr() * 10, 3 + rr() * 10, 1, 1, rr() > .5 ? '#7c7c8c' : '#c8c8d4');
-  t.hard = c;
-  // Supertree pipe: steel trunk with lattice and a blooming canopy rim
-  c = mk(32, 16); x = c.getContext('2d');
-  R(x, 0, 0, 32, 16, '#000'); R(x, 1, 1, 30, 14, '#b0307c'); R(x, 3, 1, 3, 14, '#f878c8'); R(x, 23, 1, 6, 14, '#70104c');
-  for (let i = 2; i < 30; i += 3) R(x, i, 2 + (i % 2) * 2, 2, 2, i % 6 ? '#58d854' : '#f8f858');
-  R(x, 1, 13, 30, 2, '#70104c');
-  t.pipeTop = c;
-  c = mk(32, 16); x = c.getContext('2d');
-  R(x, 2, 0, 28, 16, '#000'); R(x, 3, 0, 26, 16, '#8c2c6c');
-  for (let yy = 0; yy < 16; yy++) for (let xx = 3; xx < 29; xx++) if ((xx + yy) % 8 === 0 || (xx - yy + 64) % 8 === 0) R(x, xx, yy, 1, 1, '#c84898');
-  R(x, 5, 0, 2, 16, '#e068b0'); R(x, 24, 0, 4, 16, '#4c0c34');
-  for (const [a, b] of [[10, 3], [17, 9], [12, 13], [20, 4]]) R(x, a, b, 2, 2, '#58d854');
-  t.pipeBody = c;
-  c = mk(16, 16); x = c.getContext('2d'); R(x, 7, 0, 2, 16, '#e0e4ec'); R(x, 8, 0, 1, 16, '#8890a0'); t.pole = c;
-  c = mk(16, 16); x = c.getContext('2d'); R(x, 7, 8, 2, 8, '#e0e4ec'); disc(x, 8, 6, 4, '#000'); disc(x, 8, 6, 3, '#f8b800'); R(x, 6, 4, 2, 2, '#fce4a0'); t.poleTop = c;
-  return t;
-};
 
 // ---------- backdrop pieces ----------
 function cloud(c, x, y, s, fill, shade, out) {
@@ -249,63 +218,6 @@ function shophouse(c, x, B, wall) {
   return x + 40;
 }
 
-// ---------- full backdrop for a level ----------
-MG.THEMES = {
-  bay: { sky: '#5c94fc' }, chinatown: { sky: '#fca044' }, gardens: { sky: '#000000' }
-};
-MG.buildBG = lv => {
-  const W = lv.w * 16, fw = Math.ceil((W - 256) * 0.5) + 272;
-  const far = mk(fw, 240), f = far.getContext('2d');
-  const near = mk(W, 240), n = near.getContext('2d');
-  const rand = rng(lv.seed || 3), B = 186;
-  const ground = tx => lv.t[13 * lv.w + tx] === 1;
-  const okGround = (px, w) => { for (let a = Math.floor(px / 16); a <= Math.floor((px + w) / 16); a++) if (!ground(a)) return false; return true; };
-
-  if (lv.theme === 'bay') {
-    R(f, 0, B, fw, 54, '#3cbcfc'); R(f, 0, B - 4, fw, 4, '#58789c');
-    for (let i = 0; i < fw / 6; i++) R(f, rand() * fw, B + 4 + rand() * 18, 3 + rand() * 6, 1, '#a4e4fc');
-    let x = 8, k = 0; const seq = ['esp', 'cbd', 'mbs', 'cbd', 'flyer', 'cbd', 'hdb'];
-    while (x < fw) {
-      const s = seq[k++ % seq.length];
-      if (s === 'cbd') { const m = 3 + (rand() * 3 | 0); for (let i = 0; i < m; i++) { const w = 12 + (rand() * 14 | 0), h = 40 + (rand() * 60 | 0); towerBlock(f, x, w, h, B - 4, i % 2 ? '#94b0e0' : '#a8c0ec', '#d0e0fc'); x += w + 2; } x += 14; }
-      else if (s === 'mbs') x += mbs(f, x + 8, B - 4, '#d8e0f0', '#9cb0d0', '#eef2fa');
-      else if (s === 'flyer') x += flyer(f, x, B - 4, '#f0f4fc', '#c0cce4', '#fcfcfc');
-      else if (s === 'esp') { dome(f, x + 26, B - 4, 22, '#d8b060', '#9c7030'); dome(f, x + 70, B - 4, 15, '#d8b060', '#9c7030'); x += 100; }
-      else { for (let i = 0; i < 3; i++) { towerBlock(f, x, 26, 58 + i * 6, B - 4, '#c4cce8', '#e8ecfc', 4); x += 28; } x += 12; }
-    }
-    for (let x2 = 40; x2 < W; x2 += 130 + rand() * 120) cloud(n, x2, 26 + rand() * 50, rand() > .6 ? 1.4 : 1, '#fcfcfc', '#b4d8fc', '#1c2850');
-    statue(n, 2);
-  } else if (lv.theme === 'chinatown') {
-    let x = 0, k = 0;
-    while (x < fw) {
-      if (k % 4 === 0) { towerBlock(f, x, 30, 96, B + 22, '#e8805c', '#fcd8a0', 4); towerBlock(f, x + 32, 30, 84, B + 22, '#e08c68', '#fcd8a0', 4); x += 66; }
-      else if (k % 4 === 2) x += temple(f, x + 6, B + 22) + 10;
-      else x += shophouseRow(f, x, B + 22, 4 + (rand() * 3 | 0), ['#f0b090', '#e8c098', '#d89878'], '#b0482c', '#fce4a0') + 8;
-      k++;
-    }
-    for (let x2 = 60; x2 < W; x2 += 180 + rand() * 140) cloud(n, x2, 20 + rand() * 30, 1, '#fce0c0', '#f8b880', '#a04020');
-    for (let x2 = 120; x2 < W - 300; x2 += 220 + rand() * 120) lanterns(n, x2, x2 + 110, 36 + rand() * 16);
-  } else {
-    for (let i = 0; i < fw / 5; i++) R(f, rand() * fw, rand() * 150, 1, 1, rand() > .8 ? '#f8d878' : '#fcfcfc');
-    let x = 0, k = 0;
-    while (x < fw) {
-      if (k % 3 === 1) x += mbs(f, x + 6, B + 22, '#1c2448', '#f8d878', '#2c3868');
-      else if (k % 3 === 2) { dome(f, x + 34, B + 22, 30, '#14203c', '#4878a8'); x += 84; }
-      else { for (let i = 0; i < 4; i++) supertree(f, x + 14 + i * 22, 60 + (rand() * 50 | 0), B + 22, '#3c2050', ['#f878f8', '#8858f8', '#3cbcfc', '#f8b800'][i]); line(f, x + 14, B - 30, x + 80, B - 34, '#5c3c70'); x += 100; }
-      k++;
-    }
-    for (let x2 = 80; x2 < W - 200; x2 += 220 + rand() * 160) supertree(n, x2, 110 + (rand() * 40 | 0), 208, '#5c2c74', '#f878f8', '#fcfcfc');
-  }
-  // ground-level decoration (bushes, trees) on solid ground only
-  for (let x2 = 60; x2 < lv.goalX * 16 - 64; x2 += 70 + rand() * 90) {
-    const w = 24 + (rand() * 30 | 0); if (!okGround(x2, w)) continue;
-    const r2 = rand();
-    if (lv.theme === 'bay' && r2 < .3) palm(n, x2, 54 + (rand() * 20 | 0), rand);
-    else if (lv.theme === 'chinatown' && r2 < .25) rainTree(n, x2 + 10, 34, '#58a838', '#1c4c10');
-    else if (lv.theme === 'gardens') bush(n, x2, w, '#0c6c3c', '#f878f8', '#002810');
-    else bush(n, x2, w, '#00a800', '#88e858', '#003800');
-  }
-  lv.doorX = shophouse(n, lv.houseX * 16, 208, { bay: '#f8b8c8', chinatown: '#a8e0c8', gardens: '#c8b8f8' }[lv.theme]);
-  return { far, near, sky: MG.THEMES[lv.theme].sky };
-};
+// helpers shared with themes.js (which builds tiles and backdrops per stage)
+MG.bgk = { R, disc, line, rng, cloud, bush, palm, rainTree, towerBlock, mbs, flyer, dome, supertree, shophouseRow, temple, lanterns, statue, shophouse };
 })();

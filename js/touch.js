@@ -37,7 +37,7 @@ track(dpad, e => {
 }, fingers => {
   const s = { up: false, left: false, right: false, down: false };
   for (const d of fingers.values()) for (const k in s) s[k] = s[k] || d[k];
-  MG.setKey('left', s.left); MG.setKey('right', s.right); MG.setKey('down', s.down);
+  MG.setKey('left', s.left); MG.setKey('right', s.right); MG.setKey('down', s.down); MG.setKey('up', s.up);
   for (const k in s) cell[k].classList.toggle('on', s[k]);
 });
 
