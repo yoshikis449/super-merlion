@@ -20,6 +20,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = MAP[e.code]; if (k) { kb[k] = false; if (UP[e.code]) kb.up = false; e.preventDefault(); } });
 addEventListener('blur', () => { for (const k in kb) kb[k] = false; });
+// leaving the tab pauses the game (START resumes it)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && G.mode === 'play' && !G.paused) { G.paused = true; A.stopMusic(); }
+});
 cv.addEventListener('pointerdown', () => { cv.focus(); A.unlock(); });
 MG.setKey = (k, down) => { if (down && !kb[k]) kbHit[k] = true; kb[k] = down; if (down) tip.classList.add('off'); };
 function readInput() {

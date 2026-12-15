@@ -42,6 +42,11 @@ A.unlock = () => {
 };
 for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, () => { if (!ac || ac.state !== 'running') A.unlock(); }, { capture: true, passive: true });
 A.state = () => ac ? ac.state : 'none';
+// Hidden tab: the game loop stops, so the sound must stop too.
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {});
+});
 A.toggleMute = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.3; return muted; };
 A.isMuted = () => muted;
 
